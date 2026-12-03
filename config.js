@@ -11,5 +11,5 @@
 window.SHOP_CONFIG = {
   STORE_NAME: "FrescoMarket",
   CURRENCY: "USD",
-  APPS_SCRIPT_URL: ""
+  APPS_SCRIPT_URL: "https://script.google.com/macros/s/AKfycbwjEydpvMeQxlnczQtmyi-VWkejHxD4G4m7RI7nuRCm8KuDEAls747Geh_2gY364AXDSA/exec"
 };
