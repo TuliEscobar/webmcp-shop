@@ -1,0 +1,18 @@
+Pasamos años diseñando páginas web pensando únicamente en UX (User Experience) y SEO. Hoy estamos entrando en la era de AX: Agent Experience. 🤖🛒
+
+Estuve construyendo un PoC real usando el estándar WebMCP junto con Google Antigravity y Gemini para probar cómo cambia un e-commerce cuando deja de ser solo una interfaz visual y expone contratos determinísticos directamente a los agentes de IA.
+
+¿Qué hace este PoC (FrescoMarket)?
+1️⃣ Le pides a la IA los ingredientes para preparar una receta completa (ej. un tiramisú casero).
+2️⃣ En lugar de hacer scraping frágil del DOM o simular clics a ciegas, Gemini descubre y ejecuta las herramientas nativas WebMCP de la tienda.
+3️⃣ Cruza contra stock real sincronizado en vivo con Google Sheets y arma todo el carrito en una sola operación.
+4️⃣ Aplica seguridad Human-in-the-Loop: frena antes de comprar para exigir autorización humana, descuenta inventario y envía el recibo detallado por correo.
+
+Construirlo apoyado en desarrollo agéntico con Antigravity permitió pasar de la arquitectura a tener la tienda desplegada, depurada frente a casos borde reales de WebMCP y lista para conectarse omnicanalmente con Telegram y WhatsApp en una fracción del tiempo tradicional.
+
+🔗 Demo pública del PoC: https://tuliescobar.github.io/webmcp-shop/
+📚 Arquitectura y visión comercial: https://tuliescobar.github.io/webmcp-shop/docs/
+
+¿Creen que los comercios adoptarán estándares como WebMCP igual que en su momento adoptaron el diseño responsive? Los leo 👇
+
+#WebMCP #AgentExperience #AI #Gemini #GoogleAntigravity #AgenticAI #Ecommerce #BuildInPublic

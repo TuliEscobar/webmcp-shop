@@ -1,0 +1,16 @@
+{
+  "name": "frescomarket-telegram-webmcp-bot",
+  "version": "1.0.0",
+  "description": "Bot conversacional (Telegram v1 -> WhatsApp v2) que opera FrescoMarket directamente mediante WebMCP usando Gemini y Playwright.",
+  "type": "module",
+  "scripts": {
+    "start": "node src/index.mjs",
+    "post-linkedin": "node scripts/publish-linkedin.mjs"
+  },
+  "dependencies": {
+    "@google/genai": "^1.0.0",
+    "dotenv": "^16.4.7",
+    "grammy": "^1.35.0",
+    "playwright": "^1.51.0"
+  }
+}

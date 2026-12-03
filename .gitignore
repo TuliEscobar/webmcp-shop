@@ -1,0 +1,16 @@
+# Secretos y variables de entorno (NUNCA subir a GitHub)
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Dependencias Node
+node_modules/
+**/node_modules/
+
+# Logs y artefactos locales
+*.log
+playwright-report/
+test-results/
