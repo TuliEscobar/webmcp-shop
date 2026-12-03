@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arquitectura y Funcionamiento Actual · FrescoMarket WebMCP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="docs.css" />
+</head>
+<body>
+  <nav class="doc-nav">
+    <div class="doc-nav-inner">
+      <a href="../index.html" class="doc-brand">🛒 Volver a FrescoMarket</a>
+      <div class="doc-links">
+        <a href="index.html">Índice</a>
+        <a href="presentacion-comercial.html">Presentación Clientes / Inversores</a>
+        <a href="arquitectura-actual.html" class="active">Funcionamiento Actual</a>
+        <a href="roadmap-y-mejoras.html">Roadmap Técnico & Mejoras</a>
+        <button class="print-btn" onclick="window.print()">🖨️ Guardar PDF</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="doc-wrapper">
+    <header class="doc-hero">
+      <span class="eyebrow blue">Documentación de Desarrollo · Estado Actual (v1 Web)</span>
+      <h1>Cómo Funciona Exactamente FrescoMarket WebMCP</h1>
+      <p class="lead">
+        Guía técnica de referencia rápida para retomar el proyecto en cualquier momento: qué hace cada archivo,
+        cómo viajan los datos desde el navegador hasta Google Sheets y Gmail sin exponer credenciales, y por qué se tomó cada decisión de diseño.
+      </p>
+    </header>
+
+    <!-- 1. Resumen de Arquitectura -->
+    <section class="section">
+      <h2>1. Flujo Completo de Punta a Punta</h2>
+      <p>
+        El objetivo del PoC es demostrar el estándar <strong>WebMCP (Web Model Context Protocol)</strong>: en lugar de que una IA haga
+        <em>scraping</em> frágil del HTML visual o dependa de integraciones privadas cerradas, la propia página web expone sus capacidades
+        como herramientas estructuradas directamente en el navegador (<code>document.modelContext</code> / <code>navigator.modelContext</code>).
+      </p>
+
+      <div class="flow">
+        <div class="flow-step">
+          <span class="step-num">1</span>
+          <h4>Intención del Usuario</h4>
+          <p>El usuario pide los ingredientes de una receta (ej. tiramisú) e indica nombre y correo.</p>
+        </div>
+        <div class="flow-step">
+          <span class="step-num">2</span>
+          <h4>Descubrimiento WebMCP</h4>
+          <p>Gemini lee las 5 tools registradas en <code>document.modelContext</code> de la pestaña activa.</p>
+        </div>
+        <div class="flow-step">
+          <span class="step-num">3</span>
+          <h4>Consulta + Carrito</h4>
+          <p>Gemini invoca <code>get_store_catalog</code> y carga todo el lote en <code>add_items_to_cart</code>.</p>
+        </div>
+        <div class="flow-step">
+          <span class="step-num">4</span>
+          <h4>Human-in-the-Loop</h4>
+          <p>Al llamar <code>checkout_order</code>, la web frena y abre un modal exigiendo autorización humana.</p>
+        </div>
+        <div class="flow-step">
+          <span class="step-num">5</span>
+          <h4>Apps Script + Sheets</h4>
+          <p>Tras aprobar, se envía un <code>POST</code> al Google Sheet que valida y descuenta el stock real.</p>
+        </div>
+        <div class="flow-step">
+          <span class="step-num">6</span>
+          <h4>Recibo por Correo</h4>
+          <p>Apps Script guarda la fila en <code>Pedidos</code> y envía el detalle HTML vía <code>MailApp</code>.</p>
+        </div>
+      </div>
+
+      <div class="callout info">
+        <strong>¿Por qué usamos GitHub Pages + Google Apps Script en esta Fase 1?</strong><br />
+        Chrome exige un <strong>contexto seguro (HTTPS)</strong> para activar WebMCP. GitHub Pages provee HTTPS gratuito para el frontend estático,
+        mientras que Google Apps Script actúa como backend serverless gratuito dentro del propio Google Sheet, permitiendo descontar inventario y enviar emails
+        desde tu cuenta de Google <strong>sin exponer ninguna API key ni contraseña SMTP en el repositorio público</strong>.
+      </div>
+    </section>
+
+    <!-- 2. Mapa de Archivos -->
+    <section class="section">
+      <h2>2. Mapa de Archivos del Repositorio</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Archivo</th>
+              <th>Responsabilidad Exacta</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>index.html</code></td>
+              <td>
+                Estructura visual de la tienda, metadatos estructurados <code>Schema.org/GroceryStore</code> (JSON-LD dinámico),
+                gaveta lateral del carrito, modal de autorización <em>Human-in-the-Loop</em> (<code>#hilModal</code>), modal de configuración de Sheets y panel Monitor WebMCP.
+              </td>
+            </tr>
+            <tr>
+              <td><code>config.js</code></td>
+              <td>
+                Configuración pública global (<code>window.SHOP_CONFIG</code>). Contiene la constante <code>APPS_SCRIPT_URL</code> apuntando al endpoint <code>/exec</code> desplegado en Google Sheets.
+              </td>
+            </tr>
+            <tr>
+              <td><code>catalog-fallback.js</code></td>
+              <td>
+                Catálogo local de respaldo con los 28 ingredientes (<code>window.FALLBACK_PRODUCTS</code>). Permite que la tienda siga funcionando en modo demostración incluso si no hay red o si se desconecta Google Sheets.
+              </td>
+            </tr>
+            <tr>
+              <td><code>app.js</code></td>
+              <td>
+                Cerebro del frontend: sincronización con Google Sheets, estado del carrito en <code>localStorage</code>, registro dual de contratos WebMCP en
+                <code>navigator.modelContext</code> y <code>document.modelContext</code>, puente universal <code>window.__webmcpRegistry</code> (pensado para Playwright/Telegram) y consumidor Gemini integrado.
+              </td>
+            </tr>
+            <tr>
+              <td><code>styles.css</code></td>
+              <td>
+                Diseño visual responsivo del supermercado, estados de stock (normal, bajo, agotado), gavetas deslizables y capas de modales (<code>z-index: 9999</code> en confirmación humana).
+              </td>
+            </tr>
+            <tr>
+              <td><code>google-sheets/Code.gs</code></td>
+              <td>
+                Código pegado en <em>Extensiones → Apps Script</em> dentro del Google Sheet (<code>frescomarket-db</code>). Expone <code>doGet</code> (catálogo vivo),
+                <code>doPost</code> (checkout con bloqueo concurrente <code>LockService</code> + email HTML) e <code>inicializarSupermercado()</code>.
+              </td>
+            </tr>
+            <tr>
+              <td><code>google-sheets/productos_seed.csv</code></td>
+              <td>
+                Copia en formato CSV plano de los 28 productos iniciales por si se desea importar manualmente en otra hoja de cálculo o base de datos SQL.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 3. Contratos WebMCP -->
+    <section class="section">
+      <h2>3. Las 5 Herramientas WebMCP Registradas</h2>
+      <p>
+        Todas las herramientas se registran mediante el helper <code>registerImperativeTool()</code> en <code>app.js</code>,
+        exponiéndolas simultáneamente al navegador nativo (Chrome WebMCP) y al objeto global <code>window.__webmcpRegistry</code>.
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Nombre de Tool</th>
+              <th>Parámetros de Entrada (<code>inputSchema</code>)</th>
+              <th>Qué hace en la página y qué devuelve</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>get_store_catalog</code></td>
+              <td><code>category?</code> (opcional)</td>
+              <td>
+                Devuelve la lista compacta de productos disponibles (<code>sku</code>, <code>name</code>, <code>unit</code>, <code>priceUSD</code>, <code>stock</code>) cargados desde Google Sheets. Es la primera tool que suele llamar Gemini para planificar los ingredientes de una receta completa.
+              </td>
+            </tr>
+            <tr>
+              <td><code>search_products</code></td>
+              <td><code>query?</code>, <code>category?</code>, <code>maxPrice?</code></td>
+              <td>
+                Filtra visualmente la grilla de la tienda ignorando tildes/mayúsculas, actualiza los inputs del buscador en pantalla y devuelve solo las coincidencias.
+              </td>
+            </tr>
+            <tr>
+              <td><code>add_items_to_cart</code></td>
+              <td><code>items: [{ sku, quantity }]</code>,<br /><code>replaceExistingCart?: boolean</code></td>
+              <td>
+                Permite cargar <strong>todos los ingredientes de una receta en una sola llamada</strong>. Valida que cada SKU exista, topa contra el stock real, abre automáticamente el carrito lateral y devuelve el subtotal en USD.
+              </td>
+            </tr>
+            <tr>
+              <td><code>manage_cart</code></td>
+              <td><code>action: "view" | "set_quantity" | "remove_item"</code>, <code>sku?</code>, <code>quantity?</code></td>
+              <td>
+                Permite inspeccionar el carrito actual o quitar/ajustar ingredientes puntuales (útil cuando el usuario dice: <em>"ya tengo huevos y azúcar en casa, sácamelos"</em>).
+              </td>
+            </tr>
+            <tr>
+              <td><code>checkout_order</code></td>
+              <td><code>customerEmail</code> (obligatorio),<br /><code>customerName?</code>, <code>recipeOrNotes?</code></td>
+              <td>
+                Abre el modal <strong>Human-in-the-Loop</strong> en pantalla. Solo si el humano pulsa <em>Autorizar</em>, envía la orden al Google Sheet, descuenta stock, registra el pedido, dispara el email HTML al comprador y vacía el carrito.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 4. Decisiones técnicas clave descubiertas en pruebas -->
+    <section class="section">
+      <h2>4. Decisiones Técnicas Clave (Por qué está hecho así)</h2>
+      <p>Durante la construcción y pruebas reales con Chrome y Gemini resolvimos varios detalles sutiles que conviene no borrar al modificar el código:</p>
+
+      <div class="grid-2">
+        <div class="card">
+          <h4>1. Evitar preflight CORS hacia Apps Script</h4>
+          <p>
+            En <code>processCheckout()</code> el <code>fetch</code> envía <code>headers: { "Content-Type": "text/plain;charset=utf-8" }</code> con el JSON serializado.
+            Si se cambiara a <code>application/json</code>, el navegador dispararía una petición <code>OPTIONS</code> que Google Apps Script rechaza por CORS desde GitHub Pages.
+          </p>
+        </div>
+
+        <div class="card">
+          <h4>2. <code>outputSchema: { type: "object" }</code> explícito</h4>
+          <p>
+            Cuando una tool omite <code>outputSchema</code>, Chrome reporta <code>outputSchema: null</code>. Extensiones como <em>Model Context Tool Inspector</em> reenvían ese <code>null</code> a Gemini API provocando un error <code>400 INVALID_ARGUMENT</code>. Declarar <code>{ type: "object" }</code> lo evita por completo.
+          </p>
+        </div>
+
+        <div class="card">
+          <h4>3. Sin <code>action: "clear"</code> suelto en <code>manage_cart</code></h4>
+          <p>
+            Cuando un LLM quiere armar una receta desde cero, a veces emite llamadas en paralelo. Si existe una acción <code>clear</code> separada, puede ejecutarse milisegundos <em>después</em> de <code>add_items_to_cart</code> y vaciar el carrito. Por eso el reseteo vive dentro de <code>add_items_to_cart(replaceExistingCart: true)</code>.
+          </p>
+        </div>
+
+        <div class="card">
+          <h4>4. Presupuesto compacto de tokens (&lt; 1.5 KB)</h4>
+          <p>
+            <code>get_store_catalog</code> devuelve únicamente los campos operativos necesarios (<code>sku</code>, <code>name</code>, <code>unit</code>, <code>priceUSD</code>, <code>stock</code>) sin textos largos innecesarios, reduciendo la latencia entre llamadas de herramientas de Gemini a ~1-2 segundos.
+          </p>
+        </div>
+      </div>
+
+      <h3>Hook preparado para la Fase 2 (Telegram / WhatsApp)</h3>
+      <p>
+        En <code>app.js</code> dentro de <code>requestHumanAuthorization()</code> ya existe un gancho listo para cuando conectemos el navegador headless del bot de Telegram:
+      </p>
+      <pre><code>// Si el usuario ya aprobó tocando el botón inline "✅ Confirmar compra" en Telegram,
+// Playwright inyectará esta función para no quedarse esperando un clic en pantalla:
+if (typeof window.__webmcpAutoApproveCheckout === "function") {
+  return Promise.resolve(window.__webmcpAutoApproveCheckout(context));
+}</code></pre>
+    </section>
+
+    <!-- 5. Mantenimiento rápido -->
+    <section class="section">
+      <h2>5. Guía Rápida de Mantenimiento</h2>
+      <ul>
+        <li>
+          <strong>Agregar o editar productos:</strong> Edita directamente las filas de la pestaña <code>Productos</code> en tu Google Sheet <code>frescomarket-db</code>. No hace falta tocar código ni hacer deploy; al recargar la web o pulsar <em>Sincronizar catálogo</em> toma los cambios al instante.
+        </li>
+        <li>
+          <strong>Modificar el código de <code>Code.gs</code> (ej. diseño del correo):</strong> En Apps Script, tras guardar cambios, ve a <strong>Deploy → Manage deployments → ícono de lápiz ✏️ → Version: New version → Deploy</strong>. Haciéndolo desde <em>Manage deployments</em> se mantiene exactamente la misma URL <code>/exec</code> sin tener que actualizar <code>config.js</code>.
+        </li>
+        <li>
+          <strong>Reiniciar el inventario de prueba a sus valores originales:</strong> En Apps Script ejecuta de nuevo la función <code>inicializarSupermercado()</code>; restaurará el stock inicial de los 28 productos sin borrar el historial de la pestaña <code>Pedidos</code>.
+        </li>
+      </ul>
+    </section>
+  </main>
+</body>
+</html>

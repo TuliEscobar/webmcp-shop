@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Presentación Comercial e Inversión · Comercio Agent-Ready (WebMCP)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="docs.css" />
+</head>
+<body>
+  <nav class="doc-nav">
+    <div class="doc-nav-inner">
+      <a href="../index.html" class="doc-brand">🛒 Volver a FrescoMarket</a>
+      <div class="doc-links">
+        <a href="index.html">Índice</a>
+        <a href="presentacion-comercial.html" class="active">Presentación Clientes / Inversores</a>
+        <a href="arquitectura-actual.html">Funcionamiento Actual</a>
+        <a href="roadmap-y-mejoras.html">Roadmap Técnico & Mejoras</a>
+        <button class="print-btn" onclick="window.print()">🖨️ Guardar PDF</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="doc-wrapper">
+    <header class="doc-hero">
+      <span class="eyebrow">Resumen Ejecutivo · Clientes &amp; Inversores</span>
+      <h1>Convertimos Cualquier Comercio Online en una Tienda Operable por IA</h1>
+      <p class="lead">
+        Conectamos la intención del comprador —en el navegador, Telegram o WhatsApp— directamente con el inventario
+        y el carrito real del comercio mediante el estándar <strong>WebMCP</strong>, eliminando la búsqueda manual producto por producto.
+      </p>
+    </header>
+
+    <!-- 1. El Problema -->
+    <section class="section">
+      <h2>1. El Problema: La Brecha entre Pedir Consejo a la IA y Comprar</h2>
+      <p>
+        El hábito del consumidor ya cambió: millones de personas consultan a asistentes de IA antes de comprar
+        (<em>"¿Qué necesito para cocinar una cena italiana?", "¿Qué materiales compro para pintar una habitación?", "¿Qué rutina me sirve para piel sensible?"</em>).
+      </p>
+      <p>
+        Sin embargo, <strong>en el momento de comprar todo vuelve a ser manual</strong>:
+      </p>
+
+      <div class="grid-2">
+        <div class="card">
+          <h4>😫 Para el Comprador</h4>
+          <p>
+            Recibe una lista de 6 o 10 artículos en un chat y debe ir al e-commerce del comercio a buscarlos uno por uno,
+            comparar formatos, revisar si hay stock y armar el carrito a mano. Esa fricción frena compras completas y reduce el ticket.
+          </p>
+        </div>
+
+        <div class="card">
+          <h4>🏪 Para el Comercio</h4>
+          <p>
+            Los chatbots tradicionales solo responden preguntas frecuentes, y los agentes experimentales que intentan "leer la pantalla y hacer clics solos"
+            son lentos, costosos y se rompen cada vez que la tienda cambia un botón o diseño visual.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. La Solución -->
+    <section class="section">
+      <h2>2. Nuestra Solución: Infraestructura "Agent-Ready" Omnicanal</h2>
+      <p>
+        Habilitamos el sitio web actual de cualquier comercio con <strong>WebMCP (Agent Experience / AX)</strong>: un conjunto de herramientas estructuradas
+        que permiten a los agentes de IA entender el catálogo real, armar carritos completos de forma exacta y preparar el cierre de venta con confirmación humana.
+      </p>
+
+      <div class="flow">
+        <div class="flow-step">
+          <span class="step-num">1</span>
+          <h4>Pedido Natural</h4>
+          <p>El cliente expresa un objetivo o receta en lenguaje cotidiano desde la web o mensajería.</p>
+        </div>
+        <div class="flow-step">
+          <span class="step-num">2</span>
+          <h4>Cruce con Stock Real</h4>
+          <p>La IA consulta el inventario vivo del comercio y selecciona los códigos SKU exactos disponibles.</p>
+        </div>
+        <div class="flow-step">
+          <span class="step-num">3</span>
+          <h4>Carrito Instantáneo</h4>
+          <p>Carga todos los productos necesarios en una sola operación y permite ajustes conversacionales.</p>
+        </div>
+        <div class="flow-step">
+          <span class="step-num">4</span>
+          <h4>Confirmación Segura</h4>
+          <p>El cliente aprueba explícitamente el resumen y recibe su comprobante / link de pago al instante.</p>
+        </div>
+      </div>
+
+      <div class="callout">
+        <strong>Demostración funcional hoy (PoC FrescoMarket):</strong> Un usuario pide preparar un postre desde cero; el agente revisa los productos reales conectados al inventario del comercio, arma la canasta completa, solicita autorización en pantalla, descuenta el stock y envía el recibo detallado por correo electrónico.
+      </div>
+    </section>
+
+    <!-- 3. Valor para cualquier comercio (Clientes B2B) -->
+    <section class="section">
+      <h2>3. Qué Solución Brinda a Cualquier Comercio</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Rubro Comercial</th>
+              <th>Cómo compra hoy el cliente</th>
+              <th>Experiencia con nuestra solución</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Supermercados y Alimentación</strong></td>
+              <td>Busca 8 ingredientes por separado para una receta o compra semanal.</td>
+              <td><em>"Quiero hacer tiramisú para 6 personas (ya tengo huevos en casa)"</em> → Carrito listo con los ingredientes restantes.</td>
+            </tr>
+            <tr>
+              <td><strong>Ferreterías y Hogar</strong></td>
+              <td>No sabe qué insumos técnicos combinar para un arreglo doméstico.</td>
+              <td><em>"Necesito pintar una pared con humedad de 3x4m"</em> → Fijador, pintura antihongos, rodillo y cinta en el carrito.</td>
+            </tr>
+            <tr>
+              <td><strong>Farmacias, Cosmética y Suplementos</strong></td>
+              <td>Abandona la compra por dudas entre decenas de productos similares.</td>
+              <td><em>"Ármame una rutina básica de limpieza e hidratación para piel grasa"</em> → Selección validada contra stock real.</td>
+            </tr>
+            <tr>
+              <td><strong>Librerías, Insumos y Mayoristas B2B</strong></td>
+              <td>Carga tediosa de listas escolares o reposición mensual de oficina.</td>
+              <td>El cliente pega su lista en Telegram/WhatsApp y recibe el pedido armado listo para confirmar.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Beneficios directos para el comercio</h3>
+      <ul>
+        <li><strong>Sin rehacer su tienda online:</strong> Se integra como una capa ligera sobre su web e inventario actual (desde una hoja de cálculo en PyMEs hasta plataformas como Shopify, WooCommerce o sistemas propios).</li>
+        <li><strong>Una integración, tres canales de venta:</strong> Los mismos contratos WebMCP de la página web sirven simultáneamente a navegadores con IA integrada, <strong>Telegram</strong> y <strong>WhatsApp</strong>.</li>
+        <li><strong>Cero alucinaciones de precios o productos:</strong> El agente no inventa artículos; solo puede agregar SKUs reales con stock confirmado por el comercio.</li>
+        <li><strong>Control humano obligatorio (Human-in-the-Loop):</strong> Ninguna orden se ejecuta sin la aprobación explícita final del comprador.</li>
+      </ul>
+    </section>
+
+    <!-- 4. Visión para Ronda de Inversión -->
+    <section class="section">
+      <h2>4. Tesis para Inversores</h2>
+
+      <div class="grid-2">
+        <div class="card white">
+          <span class="badge blue">¿Por qué ahora? (Why Now)</span>
+          <h4 style="margin-top: 0.5rem;">De Mobile-First a Agent-First (AX)</h4>
+          <p style="margin-top: 0.35rem;">
+            Cada ola tecnológica obligó a los comercios a adaptar su presencia digital: primero para buscadores (SEO) y luego para teléfonos móviles.
+            Con la llegada de <strong>WebMCP</strong> a los navegadores modernos y el auge de agentes conversacionales, todos los comercios necesitarán
+            hacer sus tiendas legibles y operables por IA sin depender de integraciones a medida costosas.
+          </p>
+        </div>
+
+        <div class="card white">
+          <span class="badge">Ventaja Técnica</span>
+          <h4 style="margin-top: 0.5rem;">Determinismo vs. Automatización Frágil</h4>
+          <p style="margin-top: 0.35rem;">
+            Mientras otros intentan simular clics humanos mirando capturas de pantalla (lento, costoso en cómputo y propenso a fallos),
+            nosotros implementamos contratos determinísticos WebMCP reutilizables desde mensajería instantánea, logrando respuestas rápidas, confiables y auditables.
+          </p>
+        </div>
+      </div>
+
+      <h3>Modelo de Negocio Propuesto</h3>
+      <ul>
+        <li><strong>Suscripción SaaS B2B mensual:</strong> Planes escalonados para comercios según tamaño de catálogo y canales conectados (Web Agent-Ready, Bot de Telegram, Canal de WhatsApp).</li>
+        <li><strong>Componente transaccional opcional:</strong> Pequeña comisión o paquete de órdenes asistidas completadas a través del canal conversacional.</li>
+        <li><strong>Implementación rápida (Onboarding asistido o Plug &amp; Play):</strong> Baja barrera de entrada incluso para comercios pequeños que hoy administran su catálogo en hojas de cálculo.</li>
+      </ul>
+
+      <h3>Estado Actual y Hoja de Ruta para el Capital</h3>
+      <div class="grid-3">
+        <div class="card">
+          <h4>✅ Etapa 1 (Completada)</h4>
+          <p>
+            PoC funcional en vivo sobre HTTPS con contratos WebMCP, sincronización de stock en tiempo real, confirmación humana y envío automático de comprobantes.
+          </p>
+        </div>
+        <div class="card">
+          <h4>🔜 Etapa 2 (Corto Plazo)</h4>
+          <p>
+            Puente conversacional en <strong>Telegram (v1)</strong> y <strong>WhatsApp (v2)</strong> consumiendo la misma tienda WebMCP, más integración con links de cobro (Stripe / Mercado Pago).
+          </p>
+        </div>
+        <div class="card">
+          <h4>🚀 Etapa 3 (Escalamiento)</h4>
+          <p>
+            Panel multi-comercio, conectores directos para plataformas de e-commerce estándar (Shopify / WooCommerce / Tiendanube) y primeros pilotos comerciales pagos.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

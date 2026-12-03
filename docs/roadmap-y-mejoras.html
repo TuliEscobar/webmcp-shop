@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Roadmap Técnico, Mejoras y Fases Telegram/WhatsApp · FrescoMarket WebMCP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="docs.css" />
+</head>
+<body>
+  <nav class="doc-nav">
+    <div class="doc-nav-inner">
+      <a href="../index.html" class="doc-brand">🛒 Volver a FrescoMarket</a>
+      <div class="doc-links">
+        <a href="index.html">Índice</a>
+        <a href="presentacion-comercial.html">Presentación Clientes / Inversores</a>
+        <a href="arquitectura-actual.html">Funcionamiento Actual</a>
+        <a href="roadmap-y-mejoras.html" class="active">Roadmap Técnico &amp; Mejoras</a>
+        <button class="print-btn" onclick="window.print()">🖨️ Guardar PDF</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="doc-wrapper">
+    <header class="doc-hero">
+      <span class="eyebrow amber">Guía Técnica del Fundador · Próximas Implementaciones</span>
+      <h1>Hoja de Ruta Técnica: Telegram, WhatsApp y Paso a Producción</h1>
+      <p class="lead">
+        Documento técnico personal con todo lo que sigue después del PoC web: cómo conectar Telegram (v1) y WhatsApp (v2)
+        consumiendo los mismos contratos WebMCP, qué vulnerabilidades cerrar antes de producción y cómo convertirlo en un producto SaaS multi-comercio.
+      </p>
+    </header>
+
+    <!-- 1. Fase 2: Telegram -->
+    <section class="section">
+      <h2>1. Próxima Implementación Inmediata: Bot de Telegram (v1)</h2>
+      <p>
+        Para mantener la promesa real del PoC —que Gemini compre <strong>a través de la página mediante WebMCP</strong> y no puenteando la base de datos por fuera—,
+        el servicio del bot levantará un contexto ligero de navegador con <strong>Playwright Headless</strong> conectado a tu tienda publicada.
+      </p>
+
+      <div class="flow">
+        <div class="flow-step">
+          <span class="step-num">1</span>
+          <h4>Mensaje / Audio</h4>
+          <p>El usuario pide en Telegram una receta o lista (texto o nota de voz).</p>
+        </div>
+        <div class="flow-step">
+          <span class="step-num">2</span>
+          <h4>Sesión Playwright</h4>
+          <p>El puente abre <code>webmcp-shop</code> y lee <code>__webmcpRegistry.listTools()</code>.</p>
+        </div>
+        <div class="flow-step">
+          <span class="step-num">3</span>
+          <h4>Orquestador Gemini</h4>
+          <p>Gemini ejecuta <code>get_store_catalog</code> y <code>add_items_to_cart</code> en esa pestaña.</p>
+        </div>
+        <div class="flow-step">
+          <span class="step-num">4</span>
+          <h4>Botones en Telegram</h4>
+          <p>Antes de <code>checkout_order</code>, el bot envía resumen con botones <code>[✅ Confirmar]</code> <code>[❌ Cancelar]</code>.</p>
+        </div>
+        <div class="flow-step">
+          <span class="step-num">5</span>
+          <h4>Aprobación + Email</h4>
+          <p>Al pulsar Confirmar, Playwright aprueba el hook WebMCP y dispara la compra real.</p>
+        </div>
+      </div>
+
+      <h3>Esqueleto técnico exacto del puente Playwright → WebMCP</h3>
+      <pre><code>// Puente desacoplado: funciona con CUALQUIER tienda que exponga WebMCP
+const page = await browserContext.newPage();
+await page.goto("https://tuliescobar.github.io/webmcp-shop/");
+
+// 1. Descubrir dinámicamente las tools de la tienda
+const webmcpTools = await page.evaluate(() =&gt; window.__webmcpRegistry.listTools());
+
+// 2. Ejecutar cualquier tool decidida por Gemini (ej. add_items_to_cart)
+const toolResult = await page.evaluate(
+  ([name, args]) =&gt; window.__webmcpRegistry.invokeTool(name, args),
+  [functionCall.name, functionCall.args]
+);
+
+// 3. Cuando el usuario toca "✅ Confirmar" en Telegram, habilitar el hook Human-in-the-Loop
+await page.evaluate(() =&gt; {
+  window.__webmcpAutoApproveCheckout = () =&gt; true;
+});
+const receipt = await page.evaluate(
+  (args) =&gt; window.__webmcpRegistry.invokeTool("checkout_order", args),
+  checkoutArgs
+);</code></pre>
+
+      <div class="callout">
+        <strong>Función estrella muy fácil de sumar en Telegram y WhatsApp:</strong> Como Gemini es multimodal de forma nativa,
+        puedes pasarle directamente los audios de voz (<code>.ogg</code>) que mande el cliente diciendo:
+        <em>"Che, esta noche vienen amigos a comer tacos, comprame todo y mandame el ticket al mail"</em> sin instalar transcriptores externos.
+      </div>
+    </section>
+
+    <!-- 2. Fase 3: Migración a WhatsApp v2 -->
+    <section class="section">
+      <h2>2. Diseño Desacoplado para Pasar a WhatsApp (v2) en Horas</h2>
+      <p>
+        El error más común es mezclar la lógica de Telegram con la lógica de Gemini. Si desde el primer día estructuramos el proyecto del bot con un
+        <strong>Patrón Adaptador (<code>ChannelAdapter</code>)</strong>, migrar a WhatsApp Cloud API solo requerirá escribir un archivo nuevo de ~120 líneas:
+      </p>
+
+      <pre><code>apps/agent-bot/
+├── src/
+│   ├── core/
+│   │   ├── orchestrator.ts       # Lógica de Gemini + sesiones por usuario (100% agnóstico del canal)
+│   │   └── webmcp-bridge.ts      # Pool de pestañas Playwright por sesión activa
+│   ├── channels/
+│   │   ├── types.ts              # Interfaz ChannelAdapter (sendText, sendApprovalButtons)
+│   │   ├── telegram.adapter.ts   # v1: grammY (Long Polling local, cero puertos abiertos)
+│   │   └── whatsapp.adapter.ts   # v2: Meta WhatsApp Cloud API (Webhooks HTTPS)
+│   └── index.ts</code></pre>
+
+      <h3>Detalles técnicos a prever para WhatsApp Cloud API (v2)</h3>
+      <ul>
+        <li><strong>Límite de botones interactivos en Meta:</strong> WhatsApp permite máximo <strong>3 botones de respuesta rápida</strong> por mensaje y un máximo de <strong>20 caracteres</strong> por título de botón (ej. <code>✅ Confirmar</code>, <code>✏️ Modificar</code>, <code>❌ Cancelar</code>). Diseñar así los botones en Telegram v1 garantiza compatibilidad directa.</li>
+        <li><strong>Webhooks públicos:</strong> A diferencia de Telegram, WhatsApp requiere un endpoint HTTPS público para recibir mensajes y validar el <code>hub.verify_token</code> (usar Cloudflare Tunnel en desarrollo y Railway / Cloud Run / Fly.io en producción).</li>
+        <li><strong>Expiración de sesiones de navegador:</strong> Cerrar automáticamente la pestaña de Playwright tras 15 minutos de inactividad del usuario, guardando su <code>cart</code> en memoria/Redis por si retoma la charla más tarde.</li>
+      </ul>
+    </section>
+
+    <!-- 3. Mejoras Técnicas Críticas (De PoC a Producción) -->
+    <section class="section">
+      <h2>3. Qué Mejorar Antes de Llevarlo a Producción Comercial</h2>
+      <p>El PoC actual prioriza simplicidad y cero costo de infraestructura, pero antes de operar con dinero real o comercios clientes conviene aplicar estas 5 mejoras:</p>
+
+      <div class="grid-2">
+        <div class="card white">
+          <span class="badge amber">Seguridad #1</span>
+          <h4 style="margin-top: 0.45rem;">Recálculo de Precios en el Servidor</h4>
+          <p style="margin-top: 0.35rem;">
+            En <code>Code.gs</code> hoy recibimos <code>totalUSD</code> y <code>lineTotalUSD</code> calculados por el navegador. En producción, el backend solo debe recibir
+            <code>[{ sku, quantity }]</code> y <strong>leer el precio unitario directamente desde la base de datos</strong> antes de cobrar o emitir el recibo.
+          </p>
+        </div>
+
+        <div class="card white">
+          <span class="badge amber">Seguridad #2</span>
+          <h4 style="margin-top: 0.45rem;">Idempotencia de Órdenes</h4>
+          <p style="margin-top: 0.35rem;">
+            Si hay un microcorte de red y el agente reintenta <code>checkout_order</code>, no debe descontarse el stock dos veces.
+            Agregar una clave única <code>idempotencyKey</code> verificada en la tabla <code>Pedidos</code> antes de procesar.
+          </p>
+        </div>
+
+        <div class="card white">
+          <span class="badge blue">Pagos Reales</span>
+          <h4 style="margin-top: 0.45rem;">Links de Pago Dinámicos (Stripe / Mercado Pago)</h4>
+          <p style="margin-top: 0.35rem;">
+            Nunca pedir tarjetas de crédito por chat. Al ejecutar <code>checkout_order</code>, el backend reserva el stock temporalmente,
+            crea una preferencia en <strong>Mercado Pago</strong> o <strong>Stripe Checkout</strong> y devuelve el link oficial de pago seguro al usuario por chat y email.
+          </p>
+        </div>
+
+        <div class="card white">
+          <span class="badge">Escalabilidad</span>
+          <h4 style="margin-top: 0.45rem;">Catálogos de +10,000 Productos</h4>
+          <p style="margin-top: 0.35rem;">
+            En un supermercado real no se puede devolver todo el catálogo en <code>get_store_catalog</code>. Para catálogos grandes se reemplaza por
+            <code>search_batch_ingredients(queries: string[])</code> respaldado por PostgreSQL/Supabase con búsqueda full-text + embeddings semánticos.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Funcionalidades Diferenciadoras de Producto -->
+    <section class="section">
+      <h2>4. Ideas de Alto Impacto para Evolucionar el Producto</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Mejora / Feature</th>
+              <th>Qué resuelve</th>
+              <th>Complejidad</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Sustitutos Inteligentes de Stock</strong></td>
+              <td>Si un ingrediente tiene <code>stock: 0</code> (ej. Queso Mascarpone), que la tool devuelva automáticamente alternativas de la misma categoría (ej. Queso Crema + Crema para batir) para no perder la venta.</td>
+              <td><span class="badge">Baja</span></td>
+            </tr>
+            <tr>
+              <td><strong>Diccionario Regional de Sinónimos</strong></td>
+              <td>Que buscar <em>"palta"</em> encuentre <em>"aguacate"</em>, <em>"frutillas"</em> encuentre <em>"fresas"</em> o <em>"nata"</em> encuentre <em>"crema de leche"</em> usando tags o vectores semánticos.</td>
+              <td><span class="badge">Baja</span></td>
+            </tr>
+            <tr>
+              <td><strong>Memoria de Preferencias por Cliente</strong></td>
+              <td>Recordar correo habitual, dirección y preferencias dietarias (sin TACC, sin lactosa, marcas económicas vs. premium) asociadas al ID de Telegram/WhatsApp.</td>
+              <td><span class="badge blue">Media</span></td>
+            </tr>
+            <tr>
+              <td><strong>SDK Embebible en 1 Línea (SaaS B2B)</strong></td>
+              <td>Empaquetar el registro de contratos WebMCP en un script ligero (<code>&lt;script src="cdn.../ax-widget.js" data-tenant="..."&gt;</code>) conectable a Shopify, Tiendanube o WooCommerce en 5 minutos.</td>
+              <td><span class="badge amber">Media / Alta</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
