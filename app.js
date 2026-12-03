@@ -787,16 +787,12 @@
         return {
           success: true,
           totalMatches: matches.length,
-          dataSource: state.usingLiveSheets ? "google_sheets" : "demo_catalog",
-          filtersApplied: { query, category, maxPrice },
           products: matches.map((p) => ({
             sku: p.sku,
             name: p.name,
-            category: p.category,
             unit: p.unit,
             priceUSD: p.price,
-            stock: p.stock,
-            description: p.description
+            stock: p.stock
           }))
         };
       }
@@ -806,25 +802,18 @@
     await registerImperativeTool({
       name: "get_store_catalog",
       description:
-        "Devuelve el catálogo completo y actualizado del supermercado FrescoMarket con SKUs, precios en USD, unidades y stock disponible. Ideal para revisar todos los ingredientes antes de armar la compra de una receta.",
+        "Devuelve el catálogo actualizado de FrescoMarket con SKUs, nombres, precios en USD y stock disponible. Después de consultar los SKUs necesarios, llama inmediatamente a add_items_to_cart.",
       inputSchema: {
         type: "object",
         properties: {
           category: {
             type: "string",
             description:
-              "Filtro opcional de categoría: 'todas', 'lacteos_huevos', 'reposteria', 'despensa_pastas', 'frutas_verduras', 'carnes_charcuteria', 'bebidas_cafe'."
-          },
-          refreshFromSheets: {
-            type: "boolean",
-            description: "Si es true, vuelve a consultar Google Sheets antes de responder."
+              "Filtro opcional: 'todas', 'lacteos_huevos', 'reposteria', 'despensa_pastas', 'frutas_verduras', 'carnes_charcuteria', 'bebidas_cafe'."
           }
         }
       },
-      handler: async ({ category = "todas", refreshFromSheets = false } = {}) => {
-        if (refreshFromSheets) {
-          await syncCatalogFromSheets(true);
-        }
+      handler: async ({ category = "todas" } = {}) => {
         const list =
           category && category !== "todas"
             ? state.products.filter((p) => p.category === category)
@@ -832,16 +821,13 @@
 
         return {
           success: true,
-          dataSource: state.usingLiveSheets ? "google_sheets" : "demo_catalog",
           totalProducts: list.length,
           products: list.map((p) => ({
             sku: p.sku,
             name: p.name,
-            category: p.category,
             unit: p.unit,
             priceUSD: p.price,
-            stock: p.stock,
-            tags: p.tags
+            stock: p.stock
           }))
         };
       }
@@ -898,12 +884,16 @@
           results.push(outcome);
         }
 
-        openCartDrawer();
+        const addedCount = results.filter((r) => r.ok).length;
         const cart = getCartSummary();
-        showToast(`🧺 Agente actualizó el carrito (${cart.totalUnits} unidades · ${formatMoney(cart.totalUSD)})`);
+
+        if (addedCount > 0) {
+          openCartDrawer();
+          showToast(`🧺 Agente actualizó el carrito (${cart.totalUnits} unidades · ${formatMoney(cart.totalUSD)})`);
+        }
 
         return {
-          success: true,
+          success: addedCount > 0,
           itemResults: results,
           cart
         };
@@ -1196,7 +1186,7 @@
 
     for (let step = 0; step < 8; step++) {
       const resp = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent?key=${encodeURIComponent(
           apiKey
         )}`,
         {
