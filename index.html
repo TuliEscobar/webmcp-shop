@@ -91,14 +91,11 @@
       </div>
     </section>
 
-    <!-- CONTRATO DECLARATIVO WEBMCP: Búsqueda y filtrado de ingredientes -->
+    <!-- Buscador de ingredientes (sincronizado con la tool WebMCP search_products) -->
     <section class="search-section" aria-label="Buscador de productos">
       <form
         id="searchProductsForm"
         class="search-form"
-        toolname="search_products"
-        tooldescription="Busca productos e ingredientes en el supermercado FrescoMarket por nombre, ingrediente o plato (ej. 'mascarpone', 'chocolate', 'tiramisu', 'lasana'), categoría o precio máximo. Devuelve SKUs, precios y stock."
-        toolautosubmit
       >
         <div class="field">
           <label for="queryInput">Buscar ingrediente o receta</label>
@@ -107,7 +104,6 @@
             id="queryInput"
             name="query"
             placeholder="Ej. mascarpone, cacao, pasta, tiramisú, tacos..."
-            toolparamdescription="Palabra clave del ingrediente, producto o nombre de receta en español (ej. 'queso mascarpone', 'harina', 'tiramisu', 'carbonara'). Opcional."
           />
         </div>
 
@@ -116,7 +112,6 @@
           <select
             id="categorySelect"
             name="category"
-            toolparamdescription="Categoría del supermercado. Valores válidos: 'todas', 'lacteos_huevos', 'reposteria', 'despensa_pastas', 'frutas_verduras', 'carnes_charcuteria', 'bebidas_cafe'."
           >
             <option value="todas">Todas las categorías</option>
             <option value="lacteos_huevos">Lácteos y Huevos</option>
@@ -137,7 +132,6 @@
             min="0"
             step="0.1"
             placeholder="Sin límite"
-            toolparamdescription="Precio unitario máximo opcional en dólares USD (ej. 6.50). Déjalo vacío para no filtrar por precio."
           />
         </div>
 
@@ -237,18 +231,35 @@
     </div>
   </div>
 
-  <!-- Monitor en vivo de WebMCP -->
-  <section id="webmcpMonitor" class="webmcp-monitor" aria-label="Monitor de llamadas WebMCP">
+  <!-- Monitor en vivo + Agente Gemini WebMCP integrado -->
+  <section id="webmcpMonitor" class="webmcp-monitor" aria-label="Monitor y Agente WebMCP">
     <div class="monitor-header">
-      <span>🤖 Monitor WebMCP en Vivo</span>
-      <div style="display: flex; gap: 0.4rem;">
+      <span>🤖 Agente Gemini & Monitor WebMCP</span>
+      <div style="display: flex; gap: 0.35rem;">
+        <button type="button" class="btn" id="setGeminiKeyBtn" style="padding: 0.2rem 0.5rem; font-size: 0.72rem;">
+          🔑 API Key
+        </button>
         <button type="button" class="btn" id="testSimAgentBtn" style="padding: 0.2rem 0.5rem; font-size: 0.72rem;">
-          ▶ Probar Tool
+          ▶ Demo Tool
         </button>
         <button type="button" class="btn" id="closeMonitorBtn" style="padding: 0.2rem 0.5rem; font-size: 0.72rem;">
           ✕
         </button>
       </div>
+    </div>
+    <div style="padding: 0.7rem 0.95rem; border-bottom: 1px solid #2b4435; background: #132119;">
+      <div style="display: flex; gap: 0.45rem;">
+        <textarea
+          id="inPageAgentPrompt"
+          rows="2"
+          placeholder="Pega tu prompt aquí (ej. compra ingredientes de tiramisú y envía recibo a tu correo)..."
+          style="flex: 1; border-radius: 8px; border: 1px solid #355441; background: #0d1711; color: #e6f2ea; padding: 0.45rem 0.6rem; font-family: inherit; font-size: 0.8rem; resize: vertical;"
+        ></textarea>
+        <button type="button" class="btn btn-primary" id="runInPageAgentBtn" style="align-self: stretch;">
+          ✨ Enviar
+        </button>
+      </div>
+      <div id="inPageAgentReply" style="margin-top: 0.5rem; font-size: 0.78rem; color: #b8f5d0; white-space: pre-wrap; max-height: 130px; overflow-y: auto;"></div>
     </div>
     <div id="monitorLogs" class="monitor-body"></div>
   </section>

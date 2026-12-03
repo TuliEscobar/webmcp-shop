@@ -663,7 +663,13 @@
     };
   }
 
-  async function registerImperativeTool({ name, description, inputSchema, handler }) {
+  async function registerImperativeTool({
+    name,
+    description,
+    inputSchema,
+    outputSchema = { type: "object" },
+    handler
+  }) {
     const wrappedExecute = async (rawInput) => {
       const parsedArgs = parseToolArgs(rawInput);
       logWebMCP(`▶ Invocación Imperativa: ${name}`, parsedArgs);
@@ -684,6 +690,7 @@
       type: "imperative",
       description,
       inputSchema,
+      outputSchema,
       handler: async (args) => {
         const parsed = parseToolArgs(args);
         logWebMCP(`▶ Invocación Bridge: ${name}`, parsed);
@@ -713,49 +720,44 @@
           name,
           description,
           inputSchema,
+          outputSchema,
           execute: wrappedExecute
         });
       } catch (err) {
-        console.warn(`Aviso registrando tool '${name}' en modelContext:`, err);
+        // Fallback por si una versión previa de Chrome aún no soporta la propiedad outputSchema
+        try {
+          await ctx.registerTool({
+            name,
+            description,
+            inputSchema,
+            execute: wrappedExecute
+          });
+        } catch (innerErr) {
+          console.warn(`Aviso registrando tool '${name}' en modelContext:`, innerErr);
+        }
       }
     }
   }
 
   async function setupWebMCPContracts() {
-    // 1. Contrato Declarativo: <form id="searchProductsForm" toolname="search_products">
-    const declarativeHandler = async ({ query = "", category = "todas", maxPrice = "" } = {}) => {
-      els.queryInput.value = query || "";
-      els.categorySelect.value = category || "todas";
-      els.maxPriceInput.value = maxPrice !== undefined && maxPrice !== null ? String(maxPrice) : "";
+    // Evento de formulario para uso humano en pantalla
+    els.searchForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      applyCurrentSearchFilters();
+    });
 
-      const matches = searchCatalog({ query, category, maxPrice });
-      return {
-        success: true,
-        totalMatches: matches.length,
-        dataSource: state.usingLiveSheets ? "google_sheets" : "demo_catalog",
-        filtersApplied: { query, category, maxPrice },
-        products: matches.map((p) => ({
-          sku: p.sku,
-          name: p.name,
-          category: p.category,
-          unit: p.unit,
-          priceUSD: p.price,
-          stock: p.stock,
-          description: p.description
-        }))
-      };
-    };
-
-    webmcpRegistry.tools.set("search_products", {
+    // 1. search_products (registrado con outputSchema explícito para evitar responseJsonSchema: null en Model Context Tool Inspector)
+    await registerImperativeTool({
       name: "search_products",
-      type: "declarative_form",
-      description: els.searchForm.getAttribute("tooldescription"),
+      description:
+        "Busca productos e ingredientes en el supermercado FrescoMarket por palabra clave o receta (ej. 'mascarpone', 'chocolate', 'tiramisu', 'lasana'), categoría o precio máximo. Devuelve SKUs, precios y stock.",
       inputSchema: {
         type: "object",
         properties: {
           query: {
             type: "string",
-            description: els.queryInput.getAttribute("toolparamdescription")
+            description:
+              "Palabra clave del ingrediente, producto o receta en español (ej. 'mascarpone', 'savoiardi', 'tiramisu', 'carbonara')."
           },
           category: {
             type: "string",
@@ -768,39 +770,35 @@
               "carnes_charcuteria",
               "bebidas_cafe"
             ],
-            description: els.categorySelect.getAttribute("toolparamdescription")
+            description: "Categoría opcional del supermercado."
           },
           maxPrice: {
             type: "number",
-            description: els.maxPriceInput.getAttribute("toolparamdescription")
+            description: "Precio unitario máximo opcional en dólares USD."
           }
         }
       },
-      handler: declarativeHandler
-    });
+      handler: async ({ query = "", category = "todas", maxPrice = "" } = {}) => {
+        els.queryInput.value = query || "";
+        els.categorySelect.value = category || "todas";
+        els.maxPriceInput.value = maxPrice !== undefined && maxPrice !== null ? String(maxPrice) : "";
 
-    els.searchForm.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const isAgent = Boolean(e.agentInvoked || "respondWith" in e);
-      const payloadArgs = {
-        query: els.queryInput.value,
-        category: els.categorySelect.value,
-        maxPrice: els.maxPriceInput.value
-      };
-
-      const searchPromise = Promise.resolve().then(() => {
-        if (isAgent) {
-          logWebMCP("▶ Invocación Declarativa HTML: search_products", payloadArgs);
-        }
-        const res = declarativeHandler(payloadArgs);
-        if (isAgent) {
-          res.then((out) => logWebMCP("✔ Respuesta Declarativa search_products", out));
-        }
-        return res;
-      });
-
-      if (isAgent && typeof e.respondWith === "function") {
-        e.respondWith(searchPromise);
+        const matches = searchCatalog({ query, category, maxPrice });
+        return {
+          success: true,
+          totalMatches: matches.length,
+          dataSource: state.usingLiveSheets ? "google_sheets" : "demo_catalog",
+          filtersApplied: { query, category, maxPrice },
+          products: matches.map((p) => ({
+            sku: p.sku,
+            name: p.name,
+            category: p.category,
+            unit: p.unit,
+            priceUSD: p.price,
+            stock: p.stock,
+            description: p.description
+          }))
+        };
       }
     });
 
@@ -1081,12 +1079,57 @@
       await syncCatalogFromSheets(false);
     });
 
-    // Monitor WebMCP
+    // Monitor WebMCP + Consumidor Gemini WebMCP integrado
     document.getElementById("toggleMonitorBtn").addEventListener("click", () => {
       els.webmcpMonitor.classList.toggle("open");
     });
     document.getElementById("closeMonitorBtn").addEventListener("click", () => {
       els.webmcpMonitor.classList.remove("open");
+    });
+
+    document.getElementById("setGeminiKeyBtn").addEventListener("click", () => {
+      const current = localStorage.getItem("frescomarket_gemini_api_key") || "";
+      const entered = window.prompt(
+        "Pega tu Gemini API Key (se guarda únicamente en el localStorage de tu navegador):",
+        current
+      );
+      if (entered !== null) {
+        localStorage.setItem("frescomarket_gemini_api_key", entered.trim());
+        showToast(entered.trim() ? "🔑 Gemini API Key guardada localmente." : "API Key eliminada.");
+      }
+    });
+
+    const runBtn = document.getElementById("runInPageAgentBtn");
+    const promptInput = document.getElementById("inPageAgentPrompt");
+    const replyBox = document.getElementById("inPageAgentReply");
+
+    runBtn.addEventListener("click", async () => {
+      const userPrompt = promptInput.value.trim();
+      if (!userPrompt) {
+        showToast("Escribe primero una instrucción para Gemini.");
+        return;
+      }
+      let apiKey = localStorage.getItem("frescomarket_gemini_api_key") || "";
+      if (!apiKey) {
+        const entered = window.prompt("Ingresa tu Gemini API Key de Google AI Studio:");
+        if (!entered || !entered.trim()) return;
+        apiKey = entered.trim();
+        localStorage.setItem("frescomarket_gemini_api_key", apiKey);
+      }
+
+      runBtn.disabled = true;
+      runBtn.textContent = "⏳...";
+      replyBox.textContent = "Consultando a Gemini y ejecutando tools WebMCP...";
+
+      try {
+        const finalAnswer = await runInPageGeminiWebMCP(userPrompt, apiKey);
+        replyBox.textContent = finalAnswer;
+      } catch (err) {
+        replyBox.textContent = `⚠️ Error: ${err.message || err}`;
+      } finally {
+        runBtn.disabled = false;
+        runBtn.textContent = "✨ Enviar";
+      }
     });
 
     // Simulador rápido de prueba para verificar que WebMCP funciona localmente
@@ -1100,6 +1143,123 @@
         ]
       });
     });
+  }
+
+  // ============================================================================
+  // Consumidor Nativo WebMCP + Gemini API (Funciona en Chrome Stable y Canary)
+  // ============================================================================
+
+  async function runInPageGeminiWebMCP(userPrompt, apiKey) {
+    // 1. Descubrir tools vía API nativa document.modelContext.getTools() si existe, o registro local
+    let nativeTools = null;
+    if ("modelContext" in document && document.modelContext && typeof document.modelContext.getTools === "function") {
+      try {
+        nativeTools = await document.modelContext.getTools();
+      } catch (e) {
+        console.warn("Fallback a webmcpRegistry.listTools():", e);
+      }
+    }
+
+    const rawTools = nativeTools && nativeTools.length > 0 ? nativeTools : webmcpRegistry.listTools();
+
+    // Normalizar esquemas garantizando que parametersJsonSchema sea siempre un objeto válido (nunca string ni null)
+    const functionDeclarations = rawTools.map((t) => {
+      let schemaObj = t.inputSchema;
+      if (typeof schemaObj === "string") {
+        try {
+          schemaObj = JSON.parse(schemaObj);
+        } catch {
+          schemaObj = { type: "object", properties: {} };
+        }
+      }
+      if (!schemaObj || typeof schemaObj !== "object") {
+        schemaObj = { type: "object", properties: {} };
+      }
+      return {
+        name: t.name,
+        description: t.description || "",
+        parametersJsonSchema: schemaObj
+      };
+    });
+
+    const contents = [{ role: "user", parts: [{ text: userPrompt }] }];
+    const systemInstruction = {
+      parts: [
+        {
+          text:
+            "Eres el asistente de compras WebMCP de FrescoMarket. Usa las herramientas WebMCP de esta página para consultar el catálogo o buscar productos reales, agregar todos los ingredientes necesarios al carrito usando sus códigos SKU reales (nunca inventes SKUs) y, si el usuario pidió comprar y dio su correo, invoca checkout_order. Responde en español claro y conciso."
+        }
+      ]
+    };
+
+    for (let step = 0; step < 8; step++) {
+      const resp = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
+          apiKey
+        )}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction,
+            contents,
+            tools: [{ functionDeclarations }]
+          })
+        }
+      );
+
+      const data = await resp.json();
+      if (!resp.ok) {
+        throw new Error(data.error?.message || `HTTP ${resp.status}`);
+      }
+
+      const modelContent = data.candidates?.[0]?.content;
+      if (!modelContent || !Array.isArray(modelContent.parts)) {
+        return "El modelo no devolvió respuesta.";
+      }
+
+      // Preservar el bloque exacto del modelo en el historial (incluyendo thoughtSignature si aplica)
+      contents.push(modelContent);
+
+      const functionCalls = modelContent.parts.filter((p) => p.functionCall).map((p) => p.functionCall);
+      if (functionCalls.length === 0) {
+        return modelContent.parts
+          .map((p) => p.text || "")
+          .join("")
+          .trim();
+      }
+
+      const responseParts = [];
+      for (const call of functionCalls) {
+        let toolOutput;
+        try {
+          if (nativeTools && typeof document.modelContext?.executeTool === "function") {
+            const target = nativeTools.find((nt) => nt.name === call.name);
+            if (target) {
+              const rawOut = await document.modelContext.executeTool(target, call.args || {});
+              toolOutput = typeof rawOut === "string" ? JSON.parse(rawOut) : rawOut;
+            } else {
+              toolOutput = await webmcpRegistry.invokeTool(call.name, call.args || {});
+            }
+          } else {
+            toolOutput = await webmcpRegistry.invokeTool(call.name, call.args || {});
+          }
+        } catch (err) {
+          toolOutput = { success: false, error: err.message || String(err) };
+        }
+
+        responseParts.push({
+          functionResponse: {
+            name: call.name,
+            response: typeof toolOutput === "object" && toolOutput !== null ? toolOutput : { result: toolOutput }
+          }
+        });
+      }
+
+      contents.push({ role: "user", parts: responseParts });
+    }
+
+    return "Se alcanzó el máximo de pasos de herramientas.";
   }
 
   // Inicialización
