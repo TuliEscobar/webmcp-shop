@@ -556,11 +556,11 @@ body {
 .modal {
   position: fixed;
   inset: 0;
-  z-index: 120;
+  z-index: 9999;
   display: none;
   place-items: center;
   padding: 1rem;
-  background: rgba(12, 22, 16, 0.6);
+  background: rgba(12, 22, 16, 0.68);
 }
 
 .modal.open {

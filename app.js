@@ -676,11 +676,11 @@
       try {
         const result = await handler(parsedArgs);
         logWebMCP(`✔ Respuesta ${name}`, result);
-        return formatWebMCPResponse(result);
+        return result;
       } catch (err) {
         const errPayload = { success: false, error: err.message || String(err) };
         logWebMCP(`✖ Error en ${name}`, errPayload, true);
-        return formatWebMCPResponse(errPayload);
+        return errPayload;
       }
     };
 
@@ -851,7 +851,7 @@
     await registerImperativeTool({
       name: "add_items_to_cart",
       description:
-        "Agrega uno o múltiples ingredientes al carrito del supermercado en una sola llamada usando sus códigos SKU (ej. todos los ingredientes de un tiramisú o una lasaña). Devuelve el resumen actualizado del carrito y el total.",
+        "Agrega uno o múltiples ingredientes al carrito del supermercado en una sola llamada usando sus códigos SKU reales (ej. todos los ingredientes de un tiramisú). Abre el carrito en pantalla y devuelve el resumen actualizado.",
       inputSchema: {
         type: "object",
         properties: {
@@ -872,13 +872,21 @@
               },
               required: ["sku"]
             }
+          },
+          replaceExistingCart: {
+            type: "boolean",
+            description: "Opcional. Si es true, limpia productos previos antes de cargar esta lista."
           }
         },
         required: ["items"]
       },
-      handler: async ({ items = [] } = {}) => {
+      handler: async ({ items = [], replaceExistingCart = false } = {}) => {
         if (!Array.isArray(items) || items.length === 0) {
           return { success: false, error: "Debes proporcionar al menos un producto en 'items'." };
+        }
+
+        if (replaceExistingCart) {
+          state.cart = {};
         }
 
         const results = [];
@@ -902,17 +910,17 @@
       }
     });
 
-    // 4. Imperativa: manage_cart
+    // 4. Imperativa: manage_cart (sin 'clear' accidental para evitar que el LLM vacíe el carrito en llamadas paralelas)
     await registerImperativeTool({
       name: "manage_cart",
       description:
-        "Consulta el contenido actual del carrito, cambia la cantidad exacta de un SKU, elimina un ingrediente (ej. si el usuario ya lo tiene en casa) o vacía el carrito.",
+        "Consulta el contenido actual del carrito ('view'), cambia la cantidad exacta de un SKU ('set_quantity') o elimina un ingrediente puntual ('remove_item', por ejemplo si el usuario dice que ya lo tiene en casa).",
       inputSchema: {
         type: "object",
         properties: {
           action: {
             type: "string",
-            enum: ["view", "set_quantity", "remove_item", "clear"],
+            enum: ["view", "set_quantity", "remove_item"],
             description: "Operación a realizar sobre el carrito."
           },
           sku: {
@@ -927,12 +935,6 @@
         required: ["action"]
       },
       handler: async ({ action = "view", sku, quantity } = {}) => {
-        if (action === "clear") {
-          state.cart = {};
-          saveCart();
-          renderAllCartViews();
-          return { success: true, message: "Carrito vaciado.", cart: getCartSummary() };
-        }
         if (action === "remove_item") {
           const res = setItemQuantity(sku, 0);
           return { success: res.ok, detail: res, cart: getCartSummary() };
